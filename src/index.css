@@ -1,0 +1,38 @@
+:root{
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --muted: #6b7280;
+  --primary: #0f172a;
+  --accent: #059669;
+}
+
+* { box-sizing: border-box; font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial; }
+body, html, #root { height: 100%; margin: 0; background: var(--bg); }
+
+.app-root { display:flex; align-items:center; justify-content:center; padding:32px; min-height:100vh; }
+.card { width:100%; max-width:1000px; background:var(--card); border-radius:12px; box-shadow:0 8px 30px rgba(2,6,23,0.08); padding:22px; }
+.title { margin:0; font-size:22px; color:var(--primary); }
+.subtitle { margin:6px 0 16px; color:var(--muted); font-size:13px; }
+
+.row { margin-bottom:14px; display:flex; flex-direction:column; gap:8px; }
+.row.horizontal { flex-direction:row; align-items:flex-start; gap:12px; }
+.label { font-weight:600; color:var(--primary); }
+.label-inline { display:flex; gap:8px; align-items:center; font-weight:600; color:var(--primary); }
+
+textarea { width:100%; padding:10px; border-radius:8px; border:1px solid #e6e9ef; resize:vertical; min-height:48px; }
+input[type="file"] { border-radius:8px; }
+
+.controls { margin-top:8px; display:flex; gap:12px; align-items:center; }
+.controls select { padding:6px 8px; border-radius:6px; border:1px solid #e6e9ef; }
+.controls label { font-size:13px; color:var(--muted); display:flex; gap:8px; align-items:center; }
+
+.actions { display:flex; justify-content:flex-end; margin-top:6px; }
+.btn-primary { background:var(--accent); color:white; border:0; padding:10px 16px; border-radius:10px; cursor:pointer; font-weight:600; }
+.btn-primary:hover { filter:brightness(0.96); }
+
+.preview { margin-top:18px; }
+.table-wrap { max-height:240px; overflow:auto; border:1px solid #eef2f7; border-radius:8px; padding:8px; background: #fff; }
+table { width:100%; border-collapse:collapse; }
+td { border:1px solid #f1f5f9; padding:6px 8px; font-size:13px; }
+.muted { color:var(--muted); font-size:13px; }
+.notes { margin-top:12px; color:var(--muted); font-size:13px; }
