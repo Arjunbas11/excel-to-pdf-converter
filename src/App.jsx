@@ -1,6 +1,7 @@
 import { useState } from "react";
 import * as XLSX from "xlsx";
-import html2pdf from "html2pdf.js";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 function App() {
   const [fileName, setFileName] = useState("");
@@ -18,24 +19,10 @@ function App() {
       const wb = XLSX.read(bstr, { type: "binary" });
       const wsname = wb.SheetNames[0];
       const ws = wb.Sheets[wsname];
-      const data = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" }); 
-      // defval: "" ले missing cells पनि खाली string बनाइदिन्छ
+      const data = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
       setTableData(data);
     };
     reader.readAsBinaryString(file);
-  };
-
-  const handleGeneratePDF = () => {
-    if (!tableData.length) return; // blank हुँदा PDF नगर्नु
-    const element = document.getElementById("pdf-content");
-    const opt = {
-      margin: 0.5,
-      filename: "report.pdf",
-      image: { type: "jpeg", quality: 0.98 },
-      html2canvas: { scale: 2 },
-      jsPDF: { unit: "in", format: "legal", orientation: "landscape" },
-    };
-    html2pdf().set(opt).from(element).save();
   };
 
   // Group data by Location
@@ -51,12 +38,11 @@ function App() {
     const groups = {};
     for (let i = 1; i < tableData.length; i++) {
       const row = tableData[i];
-      if (!row || row.every((c) => !c)) continue; // skip fully blank row
+      if (!row || row.every((c) => !c)) continue;
 
       const loc = row[locationIndex] || "Unknown";
       if (!groups[loc]) groups[loc] = [];
 
-      // Normalize row length = headers.length
       const normalizedRow = [];
       for (let j = 0; j < headers.length; j++) {
         normalizedRow[j] = row[j] !== undefined ? row[j] : "";
@@ -68,13 +54,61 @@ function App() {
     return { headers, groups };
   };
 
+  // Generate PDF with Pagination
+  const handleGeneratePDF = () => {
+    if (!tableData.length) return;
+
+    const { headers, groups } = groupByLocation();
+    if (!headers) return;
+
+    const doc = new jsPDF({
+      orientation: "landscape",
+      unit: "pt",
+      format: "a4",
+    });
+
+    const rowsPerPage = 40; // adjust rows per page for performance
+    const pageWidth = doc.internal.pageSize.getWidth();
+
+    Object.entries(groups).forEach(([loc, rows], idx) => {
+      let startIndex = 0;
+
+      while (startIndex < rows.length) {
+        if (idx !== 0 || startIndex !== 0) doc.addPage();
+
+        doc.setFontSize(16);
+
+        // Center align header
+        const title = `${header} - ${loc}`;
+        const textWidth =
+          (doc.getStringUnitWidth(title) * doc.internal.getFontSize()) /
+          doc.internal.scaleFactor;
+        const xPos = (pageWidth - textWidth) / 2;
+        doc.text(title, xPos, 30);
+
+        autoTable(doc, {
+          head: [headers],
+          body: rows.slice(startIndex, startIndex + rowsPerPage),
+          startY: 50,
+          styles: { fontSize: 8, cellPadding: 2, textColor: [0, 0, 0] }, // text black
+          headStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0] }, // white background, black text
+          bodyStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0] }, // white background, black text
+        });
+
+        startIndex += rowsPerPage;
+      }
+    });
+
+    doc.save("report.pdf");
+  };
+
   const grouped = groupByLocation();
 
   return (
     <div style={{ padding: "20px", textAlign: "center" }}>
       <h1>Excel to PDF Converter</h1>
 
-      {/* File Upload + Button Centered */}
+      {/* File Upload + Button */}
       <div style={{ margin: "20px 0" }}>
         <input
           type="file"
@@ -110,7 +144,7 @@ function App() {
         </button>
       </div>
 
-      {/* Show grouped tables only if data */}
+      {/* Preview */}
       {grouped.headers && (
         <div id="pdf-content" style={{ marginTop: "20px" }}>
           {Object.entries(grouped.groups).map(([loc, rows], idx) => (
@@ -132,6 +166,8 @@ function App() {
                     width: "100%",
                     borderCollapse: "collapse",
                     tableLayout: "fixed",
+                    background: "white",
+                    color: "black",
                   }}
                 >
                   <thead>
@@ -141,7 +177,8 @@ function App() {
                           key={j}
                           style={{
                             padding: "5px",
-                            background: "#eee",
+                            background: "white",
+                            color: "black",
                             wordWrap: "break-word",
                             textAlign: "left",
                           }}
@@ -161,6 +198,8 @@ function App() {
                               padding: "5px",
                               wordWrap: "break-word",
                               textAlign: "left",
+                              background: "white",
+                              color: "black",
                             }}
                           >
                             {row[j]}
