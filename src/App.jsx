@@ -54,7 +54,7 @@ function App() {
     return { headers, groups };
   };
 
-  // Generate PDF with Pagination
+  // Generate PDF with Excel-style design
   const handleGeneratePDF = () => {
     if (!tableData.length) return;
 
@@ -67,7 +67,7 @@ function App() {
       format: "a4",
     });
 
-    const rowsPerPage = 40; // adjust rows per page for performance
+    const rowsPerPage = 40;
     const pageWidth = doc.internal.pageSize.getWidth();
 
     Object.entries(groups).forEach(([loc, rows], idx) => {
@@ -76,23 +76,48 @@ function App() {
       while (startIndex < rows.length) {
         if (idx !== 0 || startIndex !== 0) doc.addPage();
 
+        // Header Title with background
+        doc.setFillColor(52, 152, 219); // Blue header background
+        doc.rect(0, 0, pageWidth, 40, "F"); // Rectangle bar
+        doc.setTextColor(255, 255, 255);
         doc.setFontSize(16);
-
-        // Center align header
         const title = `${header} - ${loc}`;
-        const textWidth =
-          (doc.getStringUnitWidth(title) * doc.internal.getFontSize()) /
-          doc.internal.scaleFactor;
-        const xPos = (pageWidth - textWidth) / 2;
-        doc.text(title, xPos, 30);
+        doc.text(title, pageWidth / 2, 25, { align: "center" });
 
+        // Reset color to black for table
+        doc.setTextColor(0, 0, 0);
+
+        // Excel-style table
         autoTable(doc, {
           head: [headers],
           body: rows.slice(startIndex, startIndex + rowsPerPage),
-          startY: 50,
-          styles: { fontSize: 8, cellPadding: 2, textColor: [0, 0, 0] }, // text black
-          headStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0] }, // white background, black text
-          bodyStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0] }, // white background, black text
+          startY: 60,
+          styles: {
+            fontSize: 9,
+            cellPadding: 4,
+            textColor: [0, 0, 0],
+            lineColor: [0, 0, 0], // border black
+            lineWidth: 0.8, // bold border
+          },
+          headStyles: {
+            fillColor: [220, 230, 241], // Excel light blue
+            textColor: [0, 0, 0],
+            fontStyle: "bold",
+            halign: "center",
+            lineWidth: 0.8,
+            lineColor: [0, 0, 0],
+          },
+          bodyStyles: {
+            fillColor: [255, 255, 255],
+            textColor: [0, 0, 0],
+            fontStyle: "normal",
+            lineWidth: 0.8,
+            lineColor: [0, 0, 0],
+          },
+          alternateRowStyles: {
+            fillColor: [245, 245, 245], // alternate row grey
+          },
+          theme: "grid", // grid = full table border
         });
 
         startIndex += rowsPerPage;
@@ -177,10 +202,10 @@ function App() {
                           key={j}
                           style={{
                             padding: "5px",
-                            background: "white",
-                            color: "black",
-                            wordWrap: "break-word",
-                            textAlign: "left",
+                            background: "#dce6f1",
+                            fontWeight: "bold",
+                            border: "2px solid black",
+                            textAlign: "center",
                           }}
                         >
                           {h}
@@ -196,10 +221,8 @@ function App() {
                             key={j}
                             style={{
                               padding: "5px",
-                              wordWrap: "break-word",
+                              border: "2px solid black",
                               textAlign: "left",
-                              background: "white",
-                              color: "black",
                             }}
                           >
                             {row[j]}
